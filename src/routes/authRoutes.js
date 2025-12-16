@@ -20,22 +20,22 @@ router.post(
       .isLength({ min: 6 })
       .withMessage('Password must be at least 6 characters'),
 
-    body('firstName')
+    body('name')
       .notEmpty()
-      .withMessage('First name is required'),
-
-    body('lastName')
-      .notEmpty()
-      .withMessage('Last name is required'),
+      .withMessage('Name is required'),
 
     body('role')
-      .isIn(['candidate', 'recruiter', 'hiring_manager'])
-      .withMessage('Role must be candidate, recruiter, or hiring_manager'),
+      .notEmpty()
+      .custom((value) => {
+        const validRoles = ['CANDIDATE', 'RECRUITER', 'HIRING_MANAGER', 'candidate', 'recruiter', 'hiring_manager'];
+        if (!validRoles.includes(value)) {
+          throw new Error('Role must be CANDIDATE, RECRUITER, or HIRING_MANAGER');
+        }
+        return true;
+      }),
 
     body('companyId')
-      .optional()
-      .isInt()
-      .withMessage('Company ID must be a number'),
+      .optional(),
   ],
   async (req, res) => {
     // 🔴 VALIDATION CHECK
@@ -48,14 +48,17 @@ router.post(
     }
 
     try {
-      const { email, password, firstName, lastName, role, companyId } = req.body;
+      const { email, password, name, role, companyId } = req.body;
+      const nameParts = name.split(' ');
+      const firstName = nameParts[0];
+      const lastName = nameParts.slice(1).join(' ') || nameParts[0];
 
       const result = await AuthService.registerUser(
         email,
         password,
         firstName,
         lastName,
-        role,
+        role.toLowerCase(),
         companyId
       );
 
