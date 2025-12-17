@@ -6,7 +6,9 @@ async function initializeDatabase() {
     await sequelize.authenticate();
     console.log('Database connection authenticated successfully');
 
-    await sequelize.sync({ alter: process.env.NODE_ENV === 'development' });
+    // Disable ALTER for SQLite; only use alter:true for Postgres in development
+    const shouldAlter = process.env.NODE_ENV === 'development' && !process.env.DATABASE_URL.includes('sqlite');
+    await sequelize.sync({ alter: shouldAlter, force: false });
     console.log('Database synchronized successfully');
     return true;
   } catch (error) {
